@@ -50,7 +50,6 @@ R_VALUE = 1.0
 #     3) PREDICT_MIN_EVENT_SPAN_FRAMES도 다시 봅니다.
 #     4) 평가 결과 이름에 _th<값>이 붙어 0.5 결과와 구분됩니다. 이미 분석한 영상(DB)은 예전 기준 그대로입니다.
 # 코드를 고치지 않고 시험하려면 환경변수 A_THRESHOLD=0.4처럼 줍니다.
-# 지금 값 0.45는 서비스 가중치로 검증 영상에서 정했습니다. 검증에서 0.4~0.7이 같은 결과였고, 평가에서는 0.45일 때 오탐 이벤트가 가장 적었습니다.
 A_THRESHOLD = float(os.getenv("A_THRESHOLD", "0.45") or 0.45)
 # r 증강(학습 전용, 기본 끔)입니다. 클립마다 TRAIN_R_AUGMENT_PROB 확률로 r을 TRAIN_R_AUGMENT_VALUES 중 하나로 골라
 # 넓게 자릅니다(그 클립의 모든 프레임에 같은 r). 검증과 서비스는 항상 r=1(R_VALUE)입니다.
@@ -82,7 +81,7 @@ TRAIN_LQ_AUG_PROB = float(os.getenv("TRAIN_LQ_AUG_PROB", "0") or 0)
 TRAIN_LQ_MIN_CROP = 128              # 원본 프레임 크롭 한 변(px)이 이보다 작으면 적용하지 않습니다.
 TRAIN_LQ_SIZE_RANGE = (48, 128)      # 줄일 때 크기(px)입니다. 원래 크롭의 3/4보다 작은 값만 씁니다.
 # 줄이는 비율과 CRF 상한입니다. 서비스 가중치는 줄이기 0, CRF 상한 36(약한 저화질 증강)으로 학습했습니다.
-# 줄이기가 심하면 저해상도 사고를 더 놓쳤습니다. 기본값(0.5, 42)이 아니면 이름에 _lq 대신 _lqw가 붙습니다.
+# 기본값(0.5, 42)이 아니면 이름에 _lq 대신 _lqw가 붙습니다.
 TRAIN_LQ_SIZE_PROB = float(os.getenv("TRAIN_LQ_SIZE_PROB", "0.5") or 0)   # 압축할 때 먼저 줄이는 비율
 TRAIN_LQ_CRF_RANGE = (28, int(os.getenv("TRAIN_LQ_CRF_MAX", "42") or 42))  # H.264 CRF(클수록 압축이 심함)
 # 작은 크롭도 저화질 증강(기본 끔, 저화질 증강이 켜져 있어야 씁니다)
@@ -221,7 +220,6 @@ TRAIN_S_RC_USE_CAR1 = os.getenv("TRAIN_S_RC_USE_CAR1", "0").strip().lower() in (
 # 한쪽에 2개씩 넣습니다. 충돌에 가장 가까운 묶음 하나와, 그보다 TRAIN_A_CONTEXT_NEG_STRIDE 이상 먼 곳에서 에포크마다 무작위로 고른 묶음 하나입니다.
 # 묶음 위치 흔들기는 이 범위 밖(충돌 쪽)으로 나가지 않고, fps 증강은 걸지 않습니다. 매 에포크 전부 씁니다.
 # 기본은 실제 영상만('real', 이름 _ctx)이고, 'all'이면 RC도 씁니다(_ctxall).
-# 실험에서는 충돌 밖 A 판정은 줄었지만 사고를 더 놓쳐 서비스 가중치에는 쓰지 않았습니다.
 # 켜기: 환경변수 TRAIN_A_CONTEXT_NEG=real(또는 1)이나 all. 비우면 끕니다.
 _ctx = os.getenv("TRAIN_A_CONTEXT_NEG", "").strip().lower()
 TRAIN_A_CONTEXT_NEG = {"": None, "0": None, "false": None, "no": None, "1": "real", "true": "real", "yes": "real"}.get(_ctx, _ctx)
@@ -235,7 +233,6 @@ TRAIN_A_CONTEXT_NEG_STRIDE = 30
 # 학습 데이터셋 맨 뒤에 붙입니다. 검증은 그대로입니다.
 # 묶음 위치 흔들기는 찾은 위치에서 TRAIN_HARDNEG_JITTER 프레임 안으로 두어 지나가는 장면이 묶음에 남게 합니다.
 # fps 증강은 걸지 않고, balance에서도 솎지 않고 매 에포크 전부 쓰며, TRAIN_HARDNEG_REPEAT번 넣습니다.
-# 실험에서는 오탐은 줄었지만 사고를 더 놓쳐 서비스 가중치에는 쓰지 않았습니다.
 # 켜기: 환경변수 TRAIN_HARDNEG_CSV=outputs/hardneg/<시각>/hardneg.csv(프로젝트 루트 기준 또는 절대 경로). 이름에 _hn(반복이 1이 아니면 _hn<k>).
 _hn = os.getenv("TRAIN_HARDNEG_CSV", "").strip()
 TRAIN_HARDNEG_CSV = (Path(_hn) if Path(_hn).is_absolute() else _ROOT / _hn) if _hn else None
@@ -282,7 +279,7 @@ TRAIN_CLASS_WEIGHTS = _class_weights(os.getenv("TRAIN_CLASS_WEIGHTS", ""))
 TARGET_ID = 0
 USE_AMP = True
 # GPU 메모리 배치 channels_last_3d입니다(학습, 평가, 서비스 공통, GPU일 때만).
-# X3D는 RTX 3080에서 끄는 편이 학습 약 2.3배, 검증 약 2.6배 빨랐고 결과는 같았습니다.
+# X3D는 끄는 편이 학습과 검증 모두 빨라 끕니다(결과는 같습니다).
 # GPU나 모델을 바꾸면 python -m model.speed_check로 다시 잽니다.
 USE_CHANNELS_LAST = False
 
@@ -371,7 +368,6 @@ EVAL_LOG_DIR = _ROOT / "outputs" / "evallogs"
 # ---------- 웹 서비스(백엔드 Celery 워커) 전용 ----------
 # 백엔드 prediction_job이 불러오는 서비스 가중치입니다. X3D-M 구조의 .pth여야 합니다.
 # balance, 약한 저화질 증강, 상위 3개 풀링(top3)으로 학습한 회차(261121_1915)의 26에포크입니다.
-# 판정 기준 0.45에서 평가 25개 중 21개를 맞혔습니다(사고 18/18, 정상 오탐 영상 4/7).
 # top3 풀링이라 헤드 풀링은 가중치 이름을 따라갑니다(서버 .env의 HEAD_TEMPORAL_POOL은 비워 둡니다).
 # 되돌릴 때 쓸 이전 서비스 가중치: hitandrun_x3d_261121_1915_ep039_ptY_bal_lqw_top3.pth
 SERVICE_WEIGHTS_PATH = _ROOT / "weights" / "hitandrun_x3d_261121_1915_ep026_ptY_bal_lqw_top3.pth"
@@ -402,7 +398,7 @@ PREDICT_WINDOW_STRIDE = 1
 PREDICT_DISPLAY_OFFSET = 25
 # 서비스 클립의 A 띠는 (이벤트 안 첫 A 묶음 시작 + START)부터 (마지막 A 묶음 시작 + END)까지입니다.
 # 첫 A 묶음은 충돌 시작 약 30프레임 전에서 시작하지만, 마지막 A 묶음은 충돌 끝 뒤에서 시작합니다(충돌 직후 흔들림이 담긴 묶음도 A).
-# 그래서 양 끝에 같은 값을 쓰면 끝이 늦으므로 시작 +29, 끝 +0을 씁니다. 검증 영상에서 이 값이 충돌 구간과 가장 잘 맞았습니다.
+# 그래서 양 끝에 같은 값을 쓰면 끝이 늦으므로 시작 +29, 끝 +0을 씁니다.
 # 반응이 짧아 띠가 PREDICT_DISPLAY_MIN_SEC보다 짧아지면(시작 > 끝 포함) +25/+25로 그려 잠깐 번쩍이고 끝나지 않게 합니다.
 # 충돌 앞 접근이나 뒤 여파를 길게 A로 본 영상은 여전히 몇 초 어긋날 수 있습니다.
 PREDICT_DISPLAY_START_OFFSET = 29
@@ -463,14 +459,14 @@ PREDICT_POSTPROC_REF_FPS = 30.0    # 위 프레임 값들의 기준 fps
 # 서버 컴퓨터 사양이 정해져 있지 않아, 그 컴퓨터에서 쓸 수 있는 방식을 처음 한 번 자가 검사해 가장 빠른 것을 고릅니다.
 # PyTorch와 결과(P(A))가 같은 방식만 통과합니다(FP32 그대로).
 #     auto(기본), torch, openvino, onnxruntime 중에서 고릅니다(환경변수 INFER_BACKEND로도 지정할 수 있습니다).
-# 모델이 GPU(CUDA)에 있으면 auto는 PyTorch GPU를 씁니다. Intel CPU에서는 OpenVINO가 PyTorch보다 약 3~4배 빠릅니다.
+# 모델이 GPU(CUDA)에 있으면 auto는 PyTorch GPU를 씁니다.
 # openvino나 onnxruntime이 설치되지 않았거나 변환, 검사에 실패하면 다음 방식(마지막은 PyTorch)으로 넘어갑니다.
 # 검사 결과와 변환 파일은 INFER_CACHE_DIR에 저장하고, 가중치, 패키지 버전, CPU와 GPU, OS가 같으면 다음부터는
 # 속도를 다시 재지 않고 워커를 띄울 때마다 묶음 하나로 결과만 빠르게 확인합니다.
 # 처음 한 번의 전체 검사를 미리 해 두려면 python -m model.main --mode check-backend를 실행합니다.
 INFER_BACKEND = os.getenv("INFER_BACKEND", "auto").strip().lower()
 # GPU FP16(autocast)입니다. Tensor Core가 있는 NVIDIA GPU(연산 능력 7.0 이상)에서만 켜지고 자가 검사도 거칩니다
-# (그 밖의 GPU와 CPU는 FP32 그대로). RTX 3080에서 P(A) 차이가 판정을 바꾸지 않았고 평가 지표도 같았으며 서비스 경로가 약 1.2배 빨랐습니다.
+# (그 밖의 GPU와 CPU는 FP32 그대로).
 # 다른 GPU로 옮기면 python -m model.fp16_check로 다시 확인합니다. 끄기: 환경변수 INFER_FP16=0.
 INFER_FP16 = os.getenv("INFER_FP16", "1").strip().lower() in ("1", "true", "yes")
 INFER_CHECK_MAX_PROB_DIFF = 1e-3   # 자가 검사에서 FP32 방식들의 P(A) 허용 차이

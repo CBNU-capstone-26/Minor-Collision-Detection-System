@@ -746,7 +746,7 @@ def evaluate_folder_accuracy(model, folder_path=config.EVAL_FOLDER_PATH, **kwarg
         ('거친 탐색 기준 P(A)', f'{config.PREDICT_COARSE_PROB:g}'),
         # 후처리 fps 맞춤을 켰는지 기록합니다. 30fps가 아닌 영상의 서비스 판정이 이 설정에 따라 달라집니다.
         ('후처리 fps 맞춤(거친 탐색 간격·최소 길이)', '켬' if config.PREDICT_FPS_SCALED_POSTPROC else '끔'),
-        # 속도 지표는 이 설정이 같은 평가끼리만 비교합니다. 정확도 지표는 켬과 끔의 차이가 P(A) 1e-6 수준이라 그대로 비교해도 됩니다.
+        # 속도 지표는 이 설정이 같은 평가끼리만 비교합니다. 정확도 지표는 이 설정과 관계없이 비교해도 됩니다.
         ('GPU 메모리 배치 channels_last',
          '켬' if (is_channels_last_3d_supported(next(model.parameters()).device)
                  and config.USE_CHANNELS_LAST) else '끔'),
