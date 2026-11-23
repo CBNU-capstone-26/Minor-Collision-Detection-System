@@ -18,6 +18,23 @@ router = APIRouter(prefix="/api", tags=["analysis"])
 # 대기 중이거나 진행 중으로 보는 상태
 ACTIVE_STATUSES = ("PENDING", "PROCESSING")
 
+# 분석 대기열(Redis)에 접속되지 않을 때 화면에 보여 줄 문구
+QUEUE_DOWN_MSG = "분석 대기열에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+
+
+def _queue_reachable(timeout_sec: float = 2.0) -> bool:
+    """분석 대기열(Redis)에 timeout_sec 안에 접속되는지 돌려줍니다."""
+    import redis
+    try:
+        client = redis.Redis.from_url(settings.REDIS_URL, socket_connect_timeout=timeout_sec,
+                                      socket_timeout=timeout_sec)
+        try:
+            return bool(client.ping())
+        finally:
+            client.close()
+    except Exception:  # noqa: BLE001
+        return False
+
 
 def _get_owned_task(task_id: int, db: Session, user: db_models.User):
     """다른 사용자의 작업은 조회하거나 취소할 수 없습니다(없는 것처럼 404)."""
@@ -61,6 +78,10 @@ def _enqueue(video_id: int, bbox: dict, db: Session) -> api_schemas.AnalyzeRespo
             task_id=existing.id, celery_task_id=existing.celery_task_id,
             status=existing.status, already_running=True)
 
+    # 대기열에 접속되지 않으면 .delay가 실패하기까지 20초 가까이 걸리므로, 작업을 만들기 전에 먼저 짧게 확인합니다.
+    if not _queue_reachable():
+        raise HTTPException(status_code=503, detail=QUEUE_DOWN_MSG)
+
     task = db_models.AnalysisTask(video_id=video_id, status="PENDING", **bbox)
     db.add(task)
     db.commit()
@@ -68,7 +89,16 @@ def _enqueue(video_id: int, bbox: dict, db: Session) -> api_schemas.AnalyzeRespo
 
     # Celery 큐에 넣습니다. torch가 없는 웹 프로세스에서도 .delay는 동작합니다.
     from app.prediction_job import run_prediction_task
-    async_result = run_prediction_task.delay(task.id)
+    try:
+        async_result = run_prediction_task.delay(task.id)
+    except Exception as exc:  # noqa: BLE001
+        # 넣지 못한 작업이 '대기'로 남으면 같은 영상의 새 분석이 '이미 분석 중'으로 막히므로 실패로 기록합니다.
+        task.status = "FAILURE"
+        task.error_message = "분석 대기열에 연결하지 못해 분석을 시작하지 못했습니다. 잠시 뒤 다시 실행해 주세요."
+        task.finished_at = datetime.utcnow()
+        db.commit()
+        print(f"[analyze] 작업 {task.id}를 대기열에 넣지 못했습니다: {exc!r}", flush=True)
+        raise HTTPException(status_code=503, detail=QUEUE_DOWN_MSG) from exc
     task.celery_task_id = async_result.id
     db.commit()
 
