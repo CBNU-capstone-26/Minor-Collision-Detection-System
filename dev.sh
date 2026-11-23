@@ -28,6 +28,30 @@ err() { printf '\033[1;31m[dev]\033[0m %s\n' "$*" >&2; }
 
 port_in_use() { ss -ltn "sport = :$1" 2>/dev/null | grep -q LISTEN; }
 
+# docker-compose.yml에서 이 컴퓨터에 열어 둔 DB와 Redis 포트입니다.
+DB_PORT=3306
+REDIS_PORT=6379
+
+# 이 컴퓨터의 포트에 실제로 접속되는지 봅니다(2초 안).
+port_open() { timeout 2 bash -c "exec 3<>/dev/tcp/127.0.0.1/$1" 2>/dev/null; }
+
+# DB와 Redis에 실제로 접속되는지 확인하고, 안 되면 고치는 명령을 알려 줍니다. 모두 되면 0을 돌려줍니다.
+# 컨테이너가 켜져 있어도 도커 네트워크에서 빠지면 포트가 열리지 않아 컨테이너 상태만으로는 알 수 없습니다.
+check_db_redis() {
+  local bad=0 name port svc
+  for item in "DB:$DB_PORT:db" "Redis:$REDIS_PORT:redis"; do
+    IFS=: read -r name port svc <<<"$item"
+    if port_open "$port"; then
+      log "$name 접속 확인(127.0.0.1:$port)"
+    else
+      err "$name에 접속되지 않습니다(127.0.0.1:$port). 컨테이너가 도커 네트워크에서 빠졌을 수 있습니다."
+      err "  고치기: docker compose up -d --force-recreate $svc   (데이터는 볼륨에 그대로 남습니다)"
+      bad=1
+    fi
+  done
+  return $bad
+}
+
 # 워커 감싸개입니다. watchfiles가 다시 시작하려고 보내는 SIGINT를 Celery의 즉시 종료(SIGQUIT)로 바꿔 전달합니다.
 # SIGINT를 그대로 받으면 Celery는 진행 중 분석이 끝날 때까지 기다리는 정상 종료를 해서, 코드를 고쳐도 반영이 늦고
 # 강제 종료 때 하위 프로세스가 남을 수 있습니다.
@@ -80,6 +104,12 @@ start() {
     err "docker compose 실행 실패 — Docker Desktop 이 켜져 있는지 확인하세요."
     exit 1
   fi
+  # 막 켠 컨테이너는 포트가 열리기까지 잠깐 걸릴 수 있어 최대 10초 기다린 뒤 확인합니다.
+  for _ in $(seq 1 10); do
+    port_open "$DB_PORT" && port_open "$REDIS_PORT" && break
+    sleep 1
+  done
+  check_db_redis || err "DB나 Redis에 접속되지 않아 로그인이나 분석 요청이 실패할 수 있습니다. 위 명령으로 고친 뒤 ./dev.sh restart 를 실행하세요."
 
   log "tmux 세션 '$SESSION' 에 백엔드·워커·UI 를 띄웁니다"
   tmux new-session -d -s "$SESSION" -n services -c "$ROOT/backend" \
@@ -134,6 +164,7 @@ status() {
   code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$BACKEND_PORT/docs" || true)
   log "백엔드 응답: ${code:-없음}"
   (cd "$ROOT" && docker compose ps --format '  · {{.Service}}: {{.State}}' db redis 2>/dev/null) || true
+  check_db_redis || true
 }
 
 case "${1:-start}" in
