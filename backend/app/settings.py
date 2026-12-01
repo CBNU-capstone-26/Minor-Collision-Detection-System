@@ -2,7 +2,7 @@
 
 서버 한 대에 웹, 워커, DB, Redis, 저장소를 함께 두는 구성을 가정합니다.
 영상과 클립은 프로젝트 루트의 storage/ 폴더에 저장합니다.
-배포 서버에서는 프로젝트 루트의 .env로 값을 바꿉니다(deploy/env.example 참고). 값을 주지 않으면 개발용 기본값을 씁니다.
+배포 서버에서는 프로젝트 루트의 .env로 값을 바꿉니다. 값을 주지 않으면 개발용 기본값을 씁니다.
 """
 import functools
 import os
@@ -19,13 +19,9 @@ def _env_path(name: str, default: Path, base: Path) -> Path:
     return (path if path.is_absolute() else base / path).resolve()
 
 
-# 백본 이름과 모델 코드 폴더의 대응입니다. 폴더마다 config.py와 hitandrun_model.py가 같은 이름으로 있고,
-# prediction_job이 sys.path에 넣어 불러옵니다. 모듈 이름이 같아서 한 프로세스에는 백본 하나만 올릴 수 있습니다.
-# 서비스 모델은 model/(x3d)이고, 다른 폴더는 git에서 제외된 비교용이라 그 폴더가 있는 PC에서만 쓸 수 있습니다.
+# 백본 이름과 모델 코드 폴더의 대응입니다. prediction_job이 이 폴더를 sys.path에 넣어 불러옵니다.
 MODEL_VARIANT_DIRS = {
     "x3d": "model",
-    "s3d": "s3d model",
-    "slowfast": "slowfast model",
 }
 
 

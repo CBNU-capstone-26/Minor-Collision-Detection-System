@@ -79,11 +79,7 @@ def run_prediction_task(self, task_id: int):
         video = db.get(db_models.Video, task.video_id)
         model = _get_model()
 
-        try:
-            from inference import predict_events_and_clips
-        except ImportError:
-            # 다른 백본 폴더(MODEL_VARIANT)는 파일 이름이 predict_cam.py입니다.
-            from predict_cam import predict_events_and_clips
+        from inference import predict_events_and_clips
 
         # 진행률(%)과 남은 시간(초)을 Celery 상태(Redis)에 기록하면 /tasks가 읽어 화면에 전달합니다.
         # 진행률은 0~99까지만 쓰고, 100%는 작업 완료(SUCCESS)로만 표시합니다.

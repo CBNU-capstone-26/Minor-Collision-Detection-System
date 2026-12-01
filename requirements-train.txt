@@ -9,7 +9,6 @@
 #
 # -- 무엇을 위한 파일인가 -----------------------------------------
 #   서비스·학습 모델은 model/(x3d-m)이고, 그 폴더 안에서 실행한다.
-#   (예전 s3d 백본은 "s3d model/" 로 옮겨 git 에서 제외했다. slowfast model/ 은 사용 안 함)
 #     (cd model && PRETRAINED=1 python3 -u main.py --mode train)    # 학습
 #     (cd model && EVAL_WEIGHTS=../weights/<파일> python3 -u main.py --mode eval)
 #     (cd model && python3 -u main.py --mode predict)                      # 단일 영상 CAM
@@ -33,7 +32,7 @@
 #   ※ 버전을 고정하지 말고 각 CUDA 인덱스가 제공하는 최신 쌍을 설치하는 것을 권장.
 #     PyTorch는 오래된 CUDA 빌드를 순차 종료하므로, 특정 torch 버전이 특정 인덱스에
 #     없을 수 있다. (예: cu121 인덱스는 torch 2.5.1 까지만 제공 → 2.12.0 설치 불가)
-#     이 프로젝트 코드는 torch 2.5.1 이상이면 정상 동작한다(S3D·AMP·channels_last).
+#     이 프로젝트 코드는 torch 2.5.1 이상이면 정상 동작한다(AMP·channels_last).
 #
 #   • 학습(GPU/CUDA): 서버 드라이버가 지원하는 CUDA에 맞는 인덱스 선택
 #       (nvidia-smi 의 'CUDA Version' 확인 → cu121 / cu124 / cu126 / cu128 …)
@@ -61,7 +60,7 @@
 
 # ---- 딥러닝 프레임워크 (별도 인덱스 스텝으로 설치; 위 헤더 참고) ----
 #   torch          # >= 2.5.1 이면 동작 (인덱스 제공 최신 권장)
-#   torchvision    # torch와 짝 맞춰 자동 설치 — S3D 백본 + Kinetics-400 사전학습 제공
+#   torchvision    # torch와 짝 맞춰 자동 설치
 
 # ---- 영상 처리 / 수치 연산 (dataset·inference·evaluate) ----
 # Python 버전에 따라 제공되는 최신 버전이 다르므로 하한(>=)만 지정해 이식성 확보.
