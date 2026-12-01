@@ -708,7 +708,7 @@ def train_model(
     # 같은 조건의 학습을 동시에 돌려도 서로의 파일을 덮어쓰거나 지우지 않습니다. 학습이 끝나면 규칙 파일 이름으로
     # weights_dir(save_path의 폴더)에 옮깁니다. 중간에 멈춘 학습의 best는 이 폴더의 work_best.pth에 남습니다.
     weights_dir = Path(save_path).parent
-    # 학습 시작 때 만들어 둡니다. weights/는 git에 없어 새 서버에서는 clone해도 없고, 끝에 옮길 때 없으면 최종 가중치 저장에서 멈춥니다.
+    # 폴더가 없으면 끝에 최종 가중치를 옮길 때 멈추므로 학습 시작 때 만들어 둡니다.
     weights_dir.mkdir(parents=True, exist_ok=True)
     work_best = run_dir / 'work_best.pth'
     # 에포크별 가중치(config.TRAIN_SAVE_ALL_EPOCHS)입니다. 회차 폴더 안이라 학습끼리 섞이지 않습니다.

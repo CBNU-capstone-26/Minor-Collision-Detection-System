@@ -6447,7 +6447,7 @@ body.dark-mode .public-scan-road {
   100% { opacity: 0.6; box-shadow: 0 0 0 0 transparent; border-width: 1.5px; }
 }
 
-/* DETECTED 라벨: 충돌 후에 나타났다 사라짐 */
+/* DETECTED 글자: 충돌 후에 나타났다가 사라집니다 */
 .public-detected-label {
   position: absolute;
   top: -22px;

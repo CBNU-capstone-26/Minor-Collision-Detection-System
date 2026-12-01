@@ -369,7 +369,6 @@ EVAL_LOG_DIR = _ROOT / "outputs" / "evallogs"
 # 백엔드 prediction_job이 불러오는 서비스 가중치입니다. X3D-M 구조의 .pth여야 합니다.
 # balance, 약한 저화질 증강, 상위 3개 풀링(top3)으로 학습한 회차(261121_1915)의 26에포크입니다.
 # top3 풀링이라 헤드 풀링은 가중치 이름을 따라갑니다(서버 .env의 HEAD_TEMPORAL_POOL은 비워 둡니다).
-# 되돌릴 때 쓸 이전 서비스 가중치: hitandrun_x3d_261121_1915_ep039_ptY_bal_lqw_top3.pth
 SERVICE_WEIGHTS_PATH = _ROOT / "weights" / "hitandrun_x3d_261121_1915_ep026_ptY_bal_lqw_top3.pth"
 # 서버에서 코드를 고치지 않고 바꿀 때는 .env에 SERVICE_WEIGHTS=weights/<파일>.pth를 줍니다(상대경로는 프로젝트 루트 기준).
 if os.getenv("SERVICE_WEIGHTS", "").strip():
